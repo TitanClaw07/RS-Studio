@@ -1,0 +1,6 @@
+python-can>=4.3.0
+# Optional: for building standalone Windows executable
+# pyinstaller>=6.0.0
+# Optional: for gs_usb (candleLight) adapters
+# gs-usb>=0.3.0
+# pyusb>=1.2.1

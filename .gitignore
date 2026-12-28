@@ -1,0 +1,23 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+
+# Build artifacts
+_build_tmp/
+_pip_cache/
+build/
+dist/
+*.spec
+
+# User runtime state & test exports
+joints.json
+settings.json
+poses.json
+selftest_result.txt
+precision_reports/
+bug_reports/
+
+# Vendor binary (users supply their own PCANBasic.dll)
+lib/PCANBasic.dll
