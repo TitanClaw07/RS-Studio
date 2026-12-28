@@ -754,8 +754,24 @@ class RsBus:
     def _recv_raw(self, timeout: float = 0.0) -> Any:
         if self._bus is None:
             return None
-        with self._bus_lock:
-            return self._bus.recv(timeout=timeout)
+        if timeout <= 0.0:
+            with self._bus_lock:
+                if self._bus is None:
+                    return None
+                return self._bus.recv(timeout=0.0)
+        # 严禁持 _bus_lock 阻塞等待，避免饿死后台 100 Hz MIT 发送线程
+        deadline = time.perf_counter() + timeout
+        while True:
+            with self._bus_lock:
+                if self._bus is None:
+                    return None
+                msg = self._bus.recv(timeout=0.0)
+            if msg is not None:
+                return msg
+            rem = deadline - time.perf_counter()
+            if rem <= 0.0:
+                return None
+            time.sleep(min(0.001, rem))
 
     def _drain_rx(self, max_frames: int = 64) -> int:
         cnt = 0
