@@ -153,14 +153,16 @@ class FakeCanBus:
                     else:
                         dt = time.perf_counter() - m.enable_t
                         if m.behavior == "sag":
-                            # 模拟重力负载弹性下沉 0.25 rad 后稳定停住
-                            target_sag = 0.25 * min(1.0, dt / 0.25)
+                            # 模拟重力负载弹性下沉 0.25 rad 后稳定停住（保留前 30ms 在起点，防止慢速 CI 跳过初值采样）
+                            dt_eff = max(0.0, dt - 0.03)
+                            target_sag = 0.25 * min(1.0, dt_eff / 0.25)
                             m.pos = m.loc_ref - target_sag
-                            m.vel = -1.0 if dt < 0.25 else 0.0
+                            m.vel = -1.0 if 0.0 < dt_eff < 0.25 else 0.0
                         elif m.behavior == "jerk":
                             # 模拟驱动残留旧目标高速甩出（15 rad/s）
-                            m.pos = m.loc_ref + 15.0 * min(dt, 0.08)
-                            m.vel = 15.0 if dt < 0.08 else 0.0
+                            dt_eff = max(0.0, dt - 0.02)
+                            m.pos = m.loc_ref + 15.0 * min(dt_eff, 0.08)
+                            m.vel = 15.0 if 0.0 < dt_eff < 0.08 else 0.0
                         elif m.behavior == "runaway":
                             # 模拟持续跑飞（2.0 rad/s 不停）
                             m.pos = m.loc_ref + 2.0 * dt
@@ -244,7 +246,7 @@ class TestRsStudio(unittest.TestCase):
                 found = bus.scan(id_list=[1, 2, 3, 4, 5, 6], timeout=0.02)
                 self.assertEqual(found, [1, 2, 3, 4, 5, 6])
 
-                reps = bus.start_joints_mit([1, 2, 3, 4, 5, 6], prestream_sec=0.08, watch_sec=0.45)
+                reps = bus.start_joints_mit([1, 2, 3, 4, 5, 6], prestream_sec=0.08, watch_sec=0.55)
 
                 # 验证每个关节使能前都收到了预流 MIT 帧
                 for m in motors:
